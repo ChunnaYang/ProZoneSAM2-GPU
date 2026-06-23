@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  isGpuInferenceConfigured,
+  isGpuInferenceRequired,
+  postToGpuInference,
+} from '@/lib/gpu-inference';
 
 interface Box {
   id: string;
@@ -24,6 +29,18 @@ interface SegmentResponse {
   };
   error?: string;
   mode?: 'basic' | 'medical';
+}
+
+interface GpuSegmentResponse {
+  success: boolean;
+  masks?: {
+    WG?: string;
+    CG?: string;
+    PZ?: string;
+  };
+  error?: string;
+  mode?: 'basic' | 'medical';
+  device?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -82,6 +99,26 @@ async function runSegmentation(
   useMedical: boolean = false
 ): Promise<{ masks?: { WG?: string; CG?: string; PZ?: string }; error?: string }> {
   try {
+    if (isGpuInferenceConfigured()) {
+      console.log('[Segment] Using remote GPU inference service');
+      const gpuResult = await postToGpuInference<GpuSegmentResponse>('/segment', {
+        image: imageBase64,
+        boxes,
+        useMedical,
+      });
+
+      if (gpuResult.data?.success && gpuResult.data.masks) {
+        return { masks: gpuResult.data.masks };
+      }
+
+      const error = gpuResult.error || gpuResult.data?.error || 'GPU inference failed';
+      console.error('[Segment] Remote GPU inference failed:', error);
+
+      if (isGpuInferenceRequired()) {
+        return { error };
+      }
+    }
+
     // Check if Python segmentation is enabled via environment variable
     const pythonEnabled = process.env.USE_PYTHON_SEGMENTATION === 'true';
     

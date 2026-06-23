@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  isGpuInferenceConfigured,
+  isGpuInferenceRequired,
+  postToGpuInference,
+} from '@/lib/gpu-inference';
 
 interface Box3D {
   id: string;
@@ -24,6 +29,17 @@ interface Segment3DResponse {
     PZ?: string;
   }>;
   error?: string;
+}
+
+interface GpuSegment3DResponse {
+  success: boolean;
+  results?: Record<string, {
+    WG?: string;
+    CG?: string;
+    PZ?: string;
+  }>;
+  error?: string;
+  device?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -86,6 +102,26 @@ async function run3DSegmentation(
   boxes: Box3D[],
   useMedical: boolean = false
 ): Promise<{ results?: Record<string, { WG?: string; CG?: string; PZ?: string }>; error?: string }> {
+  if (isGpuInferenceConfigured()) {
+    console.log('[3D Segment] Using remote GPU inference service');
+    const gpuResult = await postToGpuInference<GpuSegment3DResponse>('/segment-3d', {
+      volume: volumeBase64,
+      boxes,
+      useMedical,
+    });
+
+    if (gpuResult.data?.success && gpuResult.data.results) {
+      return { results: gpuResult.data.results };
+    }
+
+    const error = gpuResult.error || gpuResult.data?.error || 'GPU 3D inference failed';
+    console.error('[3D Segment] Remote GPU inference failed:', error);
+
+    if (isGpuInferenceRequired()) {
+      return { error };
+    }
+  }
+
   const { spawn } = require('child_process');
 
   return new Promise((resolve, reject) => {
@@ -98,13 +134,14 @@ async function run3DSegmentation(
     const env = {
       ...process.env,
       USE_MEDICAL_SAM2: useMedical ? 'true' : 'false',
-      PYTHONPATH: '/usr/local/lib/python3.12/dist-packages:/workspace/projects/Seg-code-try2region-noise',
+      PYTHONPATH: `${process.cwd()}/Seg-code-try2region-noise:${process.env.PYTHONPATH || ''}`,
     };
 
     // Use inference_3d.py for 3D volume segmentation
-    const pythonProcess = spawn('/usr/bin/python3', ['scripts/inference_3d.py'], {
+    const pythonPath = process.env.PYTHON_PATH || 'python3';
+    const pythonProcess = spawn(pythonPath, ['scripts/inference_3d.py'], {
       env: env,
-      cwd: '/workspace/projects',
+      cwd: process.cwd(),
     });
 
     console.log('[3D Segment] Python process started');

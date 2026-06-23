@@ -15,6 +15,9 @@ Example:
 import os
 import sys
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(SCRIPT_DIR)
+
 def download_file(url: str, dest_path: str) -> bool:
     """Download a file from URL."""
     if os.path.exists(dest_path):
@@ -55,7 +58,7 @@ def download_file(url: str, dest_path: str) -> bool:
 
 def main():
     # Paths
-    project_dir = '/workspace/projects/Seg-code-try2region-noise'
+    project_dir = os.path.join(ROOT_DIR, 'Seg-code-try2region-noise')
     work_dir = os.path.join(project_dir, 'work_dir/sam2_hiera_s_20251024_191552')
     checkpoint_dir = os.path.join(project_dir, 'checkpoints')
     

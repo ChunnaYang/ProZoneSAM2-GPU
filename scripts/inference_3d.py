@@ -20,8 +20,11 @@ from io import BytesIO
 import base64
 import traceback
 
-# Add Seg-code-try2region-noise to path
-sys.path.insert(0, '/workspace/projects/Seg-code-try2region-noise')
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(SCRIPT_DIR)
+PROJECT_DIR = os.path.join(ROOT_DIR, 'Seg-code-try2region-noise')
+
+sys.path.insert(0, PROJECT_DIR)
 
 # Import config
 import cfg
@@ -42,8 +45,6 @@ except ImportError:
     print("Warning: scipy not installed. Post-processing disabled.", file=sys.stderr)
     SCIPY_AVAILABLE = False
 
-# Configuration
-PROJECT_DIR = '/workspace/projects/Seg-code-try2region-noise'
 DEFAULT_MODEL_CHECKPOINT = os.path.join(PROJECT_DIR, 'work_dir/sam2_hiera_s_20251024_191552/best_mean3d_model.pth')
 SAM_CHECKPOINT = os.path.join(PROJECT_DIR, 'checkpoints/sam2_hiera_small.pt')
 

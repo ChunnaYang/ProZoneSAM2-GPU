@@ -62,13 +62,14 @@ async function loadNiftiVolume(
     // Prepare environment variables
     const env = {
       ...process.env,
-      PYTHONPATH: '/usr/local/lib/python3.12/dist-packages:/workspace/projects/Seg-code-try2region-noise',
+      PYTHONPATH: `${process.cwd()}/Seg-code-try2region-noise:${process.env.PYTHONPATH || ''}`,
     };
 
     // Use a helper script to load and preview volume
-    const pythonProcess = spawn('/usr/bin/python3', ['-c', loadVolumeScript], {
+    const pythonPath = process.env.PYTHON_PATH || 'python3';
+    const pythonProcess = spawn(pythonPath, ['-c', loadVolumeScript], {
       env: env,
-      cwd: '/workspace/projects',
+      cwd: process.cwd(),
     });
 
     // Write data to stdin
