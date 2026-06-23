@@ -318,12 +318,13 @@ def segment_image(
         print(f"[INFO] Input shape: {image_tensor.shape}", file=sys.stderr)
         print(f"[INFO] Using device: {device}", file=sys.stderr)
 
+        offload_to_cpu = torch.device(device).type == "cpu"
+
         # Initialize inference state (same as test.py)
-        # Use offload_video_to_cpu=True to avoid CUDA errors in CPU-only environment
         state = model.val_init_state(
             imgs_tensor=image_tensor,
-            offload_video_to_cpu=True,
-            offload_state_to_cpu=True
+            offload_video_to_cpu=offload_to_cpu,
+            offload_state_to_cpu=offload_to_cpu
         )
 
         # Determine which objects to segment based on box types

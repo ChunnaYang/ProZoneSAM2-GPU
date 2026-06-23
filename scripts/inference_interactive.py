@@ -490,11 +490,13 @@ def segment_image(image, boxes, model):
 
         print(f"[INFO] Input shape: {image_tensor.shape}", file=sys.stderr)
 
+        offload_to_cpu = torch.device(device).type == "cpu"
+
         # Initialize inference state
         state = model.val_init_state(
             imgs_tensor=image_tensor,
-            offload_video_to_cpu=True,
-            offload_state_to_cpu=True
+            offload_video_to_cpu=offload_to_cpu,
+            offload_state_to_cpu=offload_to_cpu
         )
 
         # Add bbox prompts with correct scale factors
@@ -599,6 +601,8 @@ def segment_image(image, boxes, model):
     except Exception as e:
         print(f"[ERROR] Error during segmentation: {e}", file=sys.stderr)
         traceback.print_exc(file=sys.stderr)
+        if os.environ.get("ALLOW_MOCK_SEGMENTATION", "true").lower() == "false":
+            return {}, False
         return create_mock_masks(image, boxes), True
 
 

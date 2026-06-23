@@ -4,6 +4,7 @@
 # This source code is licensed under the license found in the
 # LICENSE file in the root directory of this source tree.
 
+import os
 from collections import OrderedDict
 
 import torch
@@ -1344,9 +1345,9 @@ class SAM2VideoPredictor(SAM2Base):
         storage_device = inference_state["storage_device"]
         maskmem_features = current_out["maskmem_features"]
         if maskmem_features is not None:
-            # Only convert to bfloat16 if on GPU to save memory
-            # On CPU, bfloat16 may not be fully supported, leading to dtype mismatches
-            if storage_device.type == "cuda":
+            # Keep float32 by default to avoid dtype mismatches with float32 weights.
+            # Set SAM2_MASKMEM_BFLOAT16=true only when memory pressure requires it.
+            if storage_device.type == "cuda" and os.environ.get("SAM2_MASKMEM_BFLOAT16", "false").lower() == "true":
                 maskmem_features = maskmem_features.to(torch.bfloat16)
             maskmem_features = maskmem_features.to(storage_device, non_blocking=True)
         pred_masks_gpu = current_out["pred_masks"]
@@ -1390,9 +1391,9 @@ class SAM2VideoPredictor(SAM2Base):
 
         # optionally offload the output to CPU memory to save GPU space
         storage_device = inference_state["storage_device"]
-        # Only convert to bfloat16 if on GPU to save memory
-        # On CPU, bfloat16 may not be fully supported, leading to dtype mismatches
-        if storage_device.type == "cuda":
+        # Keep float32 by default to avoid dtype mismatches with float32 weights.
+        # Set SAM2_MASKMEM_BFLOAT16=true only when memory pressure requires it.
+        if storage_device.type == "cuda" and os.environ.get("SAM2_MASKMEM_BFLOAT16", "false").lower() == "true":
             maskmem_features = maskmem_features.to(torch.bfloat16)
         maskmem_features = maskmem_features.to(storage_device, non_blocking=True)
         # "maskmem_pos_enc" is the same across frames, so we only need to store one copy of it

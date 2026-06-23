@@ -267,11 +267,13 @@ async def segment_endpoint(request: SegmentRequest):
         device = next(model.parameters()).device
         image_tensor = image_tensor.to(device)
 
+        offload_to_cpu = torch.device(device).type == "cpu"
+
         # Initialize inference state
         state = model.val_init_state(
             imgs_tensor=image_tensor,
-            offload_video_to_cpu=True,
-            offload_state_to_cpu=True
+            offload_video_to_cpu=offload_to_cpu,
+            offload_state_to_cpu=offload_to_cpu
         )
 
         # Calculate scale factor

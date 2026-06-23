@@ -327,11 +327,13 @@ def segment_volume(volume, affine, boxes, model):
             image_tensor = torch.from_numpy(img_np).unsqueeze(0).unsqueeze(1).repeat(3, 3, 1, 1)
             image_tensor = image_tensor.to(device)
 
+            offload_to_cpu = torch.device(device).type == "cpu"
+
             # Initialize inference state
             state = model.val_init_state(
                 imgs_tensor=image_tensor,
-                offload_video_to_cpu=True,
-                offload_state_to_cpu=True
+                offload_video_to_cpu=offload_to_cpu,
+                offload_state_to_cpu=offload_to_cpu
             )
 
             # Calculate scale factor for bbox coordinates
@@ -425,6 +427,8 @@ def segment_volume(volume, affine, boxes, model):
     except Exception as e:
         print(f"[ERROR] Error during 3D segmentation: {e}", file=sys.stderr)
         traceback.print_exc(file=sys.stderr)
+        if os.environ.get("ALLOW_MOCK_SEGMENTATION", "true").lower() == "false":
+            return {}, False
         return create_mock_masks(volume, boxes), True
 
 
