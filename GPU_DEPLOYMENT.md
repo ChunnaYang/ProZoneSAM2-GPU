@@ -21,7 +21,13 @@ Keep the existing model URLs if you still want local fallback, but GPU inference
 
 ## GPU service variables
 
-Set these on the GPU host:
+Set these on the GPU host. Start by copying the example file:
+
+```bash
+cp gpu_server.env.example .gpu-server.env
+```
+
+Then edit `.gpu-server.env`:
 
 ```bash
 MEDICAL_MODEL_URL=https://huggingface.co/Selena1919/ProZoneSAM2/resolve/main/best_mean3d_model.pth
@@ -29,6 +35,24 @@ SAM_MODEL_URL=https://huggingface.co/Selena1919/ProZoneSAM2/resolve/main/sam2_hi
 GPU_INFERENCE_API_KEY=the-same-secret-value
 REQUIRE_CUDA=true
 ALLOW_MOCK_SEGMENTATION=false
+```
+
+`.gpu-server.env` is intentionally ignored by Git because it contains the secret key.
+
+## Run directly on a GPU machine
+
+Use this when Docker is not installed:
+
+```bash
+python3 -m pip install -r requirements-gpu.txt
+python3 -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+./scripts/start_gpu_server.sh
+```
+
+In another terminal, check the service:
+
+```bash
+./scripts/check_gpu_backend.sh
 ```
 
 ## Run with Docker on a GPU machine
@@ -45,7 +69,7 @@ docker run --gpus all -p 8000:8000 \
 Check the service:
 
 ```bash
-curl http://localhost:8000/health
+./scripts/check_gpu_backend.sh
 ```
 
 The response should show:
@@ -63,3 +87,24 @@ The response should show:
 - `GET /health` reports CUDA and model-file status.
 
 The 2D endpoint keeps the model cached in the GPU service, so repeated box prompts avoid repeatedly starting Python and reloading model weights.
+
+## Moving to another computer
+
+The new computer needs:
+
+- NVIDIA GPU and working driver.
+- CUDA-capable PyTorch, either installed directly or through the Docker image.
+- This repo cloned from GitHub.
+- A local `.gpu-server.env` copied from `gpu_server.env.example`.
+- A public HTTPS URL pointing to port 8000 on the GPU host.
+
+After the GPU service has a new public URL, update Railway:
+
+```bash
+GPU_INFERENCE_URL=https://new-gpu-service-url.example.com
+GPU_INFERENCE_API_KEY=the-same-secret-value
+```
+
+Then redeploy Railway.
+
+For production, prefer a stable domain or named Cloudflare Tunnel. A quick `trycloudflare.com` tunnel is useful for testing, but its URL can change when the tunnel process restarts.
